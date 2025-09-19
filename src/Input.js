@@ -38,7 +38,27 @@ const hook = ((currentHook = 'input') => {
 /* This is your modifier function */
 hook((text) => {
   if (typeof text === 'string') {
-    /* Your Script's code goes here */
+    try {
+      const s = text.toLowerCase();
+      const enabled = mc?.cache?.settings?.acsEnabled && mc?.cache?.settings?.acsAutoPickup;
+      // Skip if MC is generating (modifiers are skipped anyway by MC, this is just defensive)
+      if (!enabled || mc?.cache?.generating) return { text };
+      // Heuristic verbs for pickup intent
+      const inc = /(grab|pick\s*up|scoop\s*up|take|collect|pocket|salvage|loot|snatch)\b/;
+      // Common false positives
+      const exc = /(take\s+cover|take\s+a\s+look|take\s+a\s+breath|take\s+five)/;
+      if (inc.test(s) && !exc.test(s)) {
+        state.ACS ||= {};
+        const t = mc.actionCount || 0;
+        // Only set request once per turn
+        const last = state.ACS.pickup?.turn ?? -1;
+        if (last !== t) {
+          state.ACS.pickup = { requested: true, turn: t };
+        }
+      }
+    } catch {
+      // noop
+    }
   }
   return { text };
 });

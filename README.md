@@ -37,26 +37,23 @@ Example:
 Before:
 
 ```js
-
 // Checkout the Guidebook examples to get an idea of other ways you can use scripting
 // https://help.aidungeon.com/scripting
 
 // Every script needs a modifier function
 const modifier = (text) => {
-  return { text }
-}
+  return { text };
+};
 
 // Don't modify this part
-modifier(text)
+modifier(text);
 ```
 
 After:
 
 ```js
-
 // Checkout the Guidebook examples to get an idea of other ways you can use scripting
 // https://help.aidungeon.com/scripting
-
 
 // Don't modify this part
 ```
@@ -68,7 +65,7 @@ After:
 - Copy and paste into your `Input` section
 - Reference: [MagicCards/dist/Input.js](https://raw.githubusercontent.com/magicoflolis/MagicCards/refs/heads/main/dist/Input.js)
 
-```js
+````js
 /// <reference no-default-lib="true"/>
 /// <reference lib="es2022"/>
 
@@ -116,14 +113,14 @@ hook((text) => {
 
 /* Don't modify this part */
 void 0;
-```
+````
 
 `Context`:
 
 - Copy and paste into your `Context` section
 - Reference: [MagicCards/dist/Context.js](https://raw.githubusercontent.com/magicoflolis/MagicCards/refs/heads/main/dist/Context.js)
 
-```js
+````js
 /// <reference no-default-lib="true"/>
 /// <reference lib="es2022"/>
 
@@ -172,14 +169,14 @@ hook((text) => {
 
 /* Don't modify this part */
 void 0;
-```
+````
 
 `Output`:
 
 - Copy and paste into your `Output` section
 - Reference: [MagicCards/dist/Output.js](https://raw.githubusercontent.com/magicoflolis/MagicCards/refs/heads/main/dist/Output.js)
 
-```js
+````js
 /// <reference no-default-lib="true"/>
 /// <reference lib="es2022"/>
 
@@ -227,7 +224,7 @@ hook((text) => {
 
 /* Don't modify this part */
 void 0;
-```
+````
 
 ## Features
 
@@ -301,13 +298,13 @@ const mc = new MagicCards(); // or globalThis.mc
 
 // Array of created StoryCards
 for (const card of mc.magicCards()) {
-  console.log( card ); // StoryCard
+  console.log(card); // StoryCard
 }
 
 // Create a new story card
-const sc = mc.StoryCard({keys: 'foo', entry: 'bar'});
+const sc = mc.StoryCard({ keys: 'foo', entry: 'bar' });
 // { card: StoryCard }
-console.log( sc.card );
+console.log(sc.card);
 ```
 
 ---
@@ -324,7 +321,7 @@ Check if "MagicCards" is installed:
 // Constant should already exist once installed
 const mc = new MagicCards(); // or globalThis.mc
 
-console.log( mc.installed ); // boolean
+console.log(mc.installed); // boolean
 ```
 
 ---
@@ -339,7 +336,7 @@ Temporarily disable:
 const mc = new MagicCards(); // or globalThis.mc
 
 // Not required but recommended
-if ( mc.installed ) {
+if (mc.installed) {
   // Stored settings and `state.MagicCards`
   const cache = mc.cache;
   cache.disabled = true;
@@ -360,7 +357,7 @@ Get "calculated" actionCount:
 // Constant should already exist once installed
 const mc = new MagicCards(); // or globalThis.mc
 
-console.log( mc.actionCount );
+console.log(mc.actionCount);
 ```
 
 ---
@@ -368,13 +365,13 @@ console.log( mc.actionCount );
 Check if "MagicCards" exists:
 
 ```js
-if ( typeof globalThis.MagicCards !== 'undefined' || typeof globalThis.mc !== 'undefined' ) {
+if (typeof globalThis.MagicCards !== 'undefined' || typeof globalThis.mc !== 'undefined') {
   // Your code goes here
 }
 
 // or
 
-if ( globalThis.MagicCards || globalThis.mc ) {
+if (globalThis.MagicCards || globalThis.mc) {
   // Your code goes here
 }
 ```
@@ -420,8 +417,8 @@ const modifier = (text) => {
 
   /* Your Script's code goes here */
 
-  return { text, stop }
-}
+  return { text, stop };
+};
 ```
 
 ---
@@ -498,10 +495,12 @@ summary: string
 ```js
 // All will throw an error
 
-hook(async () => { /* ... */ });
+hook(async () => {
+  /* ... */
+});
 
 hook(() => {
-  return Promise.resolve().then(() => text)
+  return Promise.resolve().then(() => text);
 });
 
 hook(AutoCards);
@@ -519,18 +518,18 @@ hook(SmartCards);
 
 ```js
 hook((text, stop) => {
-  return { text, stop }
+  return { text, stop };
 });
 
 hook((text, stop) => {
-  return [ text, stop ]
+  return [text, stop];
 });
 
 hook((text, stop) => {
   return () => {
     // or [ text, stop ]
-    return { text, stop }
-  }
+    return { text, stop };
+  };
 });
 
 // Not recommended

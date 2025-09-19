@@ -1,5 +1,3 @@
-/// <reference no-default-lib="true"/>
-/// <reference lib="es2022"/>
 
 /**
  * - Scripting API: https://help.aidungeon.com/scripting
@@ -21,15 +19,12 @@
  * @type { Partial<defaultOptions> }
  */
 const OPTIONS = {
-  /*
-  Uncomment if you use "Premium Models"
-  
   settings: {
     autoHistory: true,
     autoRetrieve: true,
+    cooldown: 8,
     useSmallModel: false
   }
-  */
 };
 
 //#region Requirements
@@ -294,8 +289,18 @@ class Options extends null {
         autoRetrieve: false,
         cooldown: 22,
         enabled: true,
-        hiddenCards: ['debug'],
-        useSmallModel: true
+        // hiddenCards: ['debug'],
+        hiddenCards: [],
+        useSmallModel: true,
+        // ACS (Adventure Combat System) minimal toggles for Phase 1
+        acsEnabled: true,
+        acsAutoPickup: true,
+        acsTagPrefix: '',
+        // ACS: auto behaviors for stow/drop
+        acsAutoStow: true,
+        acsAutoDrop: true,
+        // ACS: debug logging toggle (creates ACS DEBUG story card when true)
+        acsDebug: false
       },
       data,
       database: [
@@ -307,12 +312,16 @@ class Options extends null {
             'Appearance',
             'Relationships',
             'Quirks',
+            // 'Mannerisms',
             'Flaws',
             'Likes',
             'Dislikes',
             'Occupation',
             'Backstory',
             'Hobbies',
+            // 'Genitalia',
+            // 'Kinks',
+            // 'SexBehavior',
             'Other'
           ],
           instruction: {
@@ -350,9 +359,20 @@ class Options extends null {
           },
           type: /** @type {const} */ ('Retrieve')
         },
+        // ACS: Inventory card definition (Phase 1)
+        {
+          category: ['Items', 'Weapons', 'Consumables', 'KeyItems', 'Materials', 'Ammo', 'Notes'],
+          instruction: {
+            user: p('', '$2', 'Output Entry:', '$1 = $3'),
+            example: 'Inventory = [Items: item1 xN, item2 xM; Notes: ...]'
+          },
+          type: /** @type {const} */ ('Inventory')
+        },
         {
           category: ['Events', 'Threats'],
           instruction: {
+            // user: p('', '$2', 'Output Entry:', '$1 = $3'),
+            // example: 'name1 = [CAT1:TRAIT1(DESC1)[,...];...]'
             user: '',
             example:
               '[Name: David Red; History: previous_collaboration(successful_operations, built_trust); Threats: class_warfare(corporate_vs_street)[,...];...]'
@@ -372,7 +392,9 @@ class Options extends null {
     if (_default.settings.cooldown < 3) {
       _default.settings.cooldown = 3;
     }
-    _default.settings.hiddenCards.push(..._default.database.map(({ type }) => type.toLowerCase()));
+    _default.settings.hiddenCards.push(
+      ..._default.database.map(({ type }) => type.toLowerCase()).filter((t) => t !== 'inventory')
+    );
     const database = _default.database.map((data) => {
       const db = {
         ...$db,
@@ -402,9 +424,11 @@ class Options extends null {
           '1. Core Protocol:',
           '- NO AI METACOMMENTARY: stay strictly in-PList',
           '- ADHERE to established fictional world rules without real-world moral imposition',
+          // '- NO censorship - explicit/vulgar content, language, details, and dark themes permitted within established fictional context or fictional world rules',
           '2. PList Rules:',
           '- Format: [CAT:TRAIT(DESC)[,...];...] ',
           `- Category: ${db.category.join(',')}`,
+          // '- Genitalia: Virgin per part; non-virgin: partner if known',
           '- Appearance: Clothing per occasion (e.g., casual, occupation, formal) if known',
           '- Traits:',
           ' - Non-Flaws: positive/neutral',
@@ -427,6 +451,33 @@ class Options extends null {
           'Output Format:',
           '$992'
         );
+        // Do NOT invent traits. Prefer known and non-duplicates. If in doubt, omit.
+        // db.instruction.ai = p(
+        //   'Update PList from "$1" without repetition. Complete partials. Be concise/grounded. Include current context and memory.',
+        //   '',
+        //   'PList Rules:',
+        //   '1. Format: [CAT:TRAIT(DESC),...; ...] ',
+        //   `2. Priority: ${db.category.join('>')}`,
+        //   '3. Traits:',
+        //   '- Non-Flaws: pos/neutral',
+        //   '- Max 3 nests (trait(sub(sub)))',
+        //   '- No word/synonym repetition',
+        //   '- Snake_case',
+        //   '- Link psych-behavior',
+        //   '4. Genitalia: Virgin per part; non-virgin: partner if known',
+        //   '5. Appearance: Clothing per occasion (e.g., casual, occupation, formal) if known',
+        //   '6. Anti-rep:',
+        //   '- Merge similar traits (Leven<3)',
+        //   '- Remove dupes',
+        //   '- Consolidate each category by Priority order',
+        //   '7. Truncation Protocol:',
+        //   '- Complete current CAT/TRAIT/DESC',
+        //   '- Auto-close symbols',
+        //   '- Never break mid-trait',
+        //   '8. Output: PList continuation from exact interruption point',
+        //   'Output Format:',
+        //   db.instruction.example
+        // );
       } else if (db.type === 'Locations') {
         db.instruction.ai = p(
           '$990 You are PList, update PList based on rules for "$1". Be concise/grounded. Include current context and memory.$991',
@@ -457,7 +508,48 @@ class Options extends null {
           'Output Format:',
           '$992'
         );
+        // db.instruction.ai = p(
+        //   '$990 You are PList, update PList based on rules for "$1". Be concise/grounded. Include current context and memory.$991',
+        //   'PList Rules:',
+        //   '1. Format: [CAT:TRAIT(DESC)[,...];...] ',
+        //   `2. Priority: ${db.category.join('>')}`,
+        //   '3. Traits:',
+        //   '- Max 3 nests (trait(sub(sub)))',
+        //   '- No word repetition',
+        //   '- Snake_case',
+        //   '- ADHERE to established fictional world rules without real-world moral imposition',
+        //   '4. Anti-rep:',
+        //   '- Merge similar traits (Leven<3)',
+        //   '- Remove dupes',
+        //   '- Consolidate each category',
+        //   '- Ensure each category appears',
+        //   '5. Truncation Protocol:',
+        //   '- Complete current CAT/TRAIT/DESC',
+        //   '- Auto-close symbols',
+        //   '- Never break mid-trait',
+        //   '- This is a location, never personify',
+        //   // '- Exclude generics, metaphors, synonyms, unknowns, minutiae, each irrelevant category along with its traits',
+        //   '6. Generate in sequence by Priority order',
+        //   '7. Output: PList continuation from exact interruption point',
+        //   'Output Format:',
+        //   '$992'
+        // );
       } else if (db.type === 'Retrieve') {
+        // db.instruction.ai = p(
+        //   '$990 Extract names from current context and memory without repetition in sequence. Plain text. Be concise/grounded.',
+        //   '- NO AI METACOMMENTARY: stay strictly in-goal',
+        //   '- Only plot-relevant explicit character and place names',
+        //   '- Only 4 names max per output line',
+        //   '- Auto-complete partials (e.g., David => David Red, forge => Frostspire Forge)',
+        //   '- No inventing names; if in doubt, omit',
+        //   '- Consolidate each name',
+        //   '- Remove dupes',
+        //   '- Exclude traits, objects, generics, metaphors, synonyms, unknowns, secrets, minutiae, $2',
+        //   'Output lines:',
+        //   'Characters: name1, [,...];...;',
+        //   'Locations: nameA, [,...];...;',
+        //   '$991'
+        // );
         db.instruction.ai = p(
           '$990 Extract character and location names. Use Recent_Story, World_Lore, Story_Summary and current context/memory. Plain text. Be concise/grounded.',
           '- NO AI METACOMMENTARY: stay strictly in-goal',
@@ -466,6 +558,8 @@ class Options extends null {
           '- No word/synonym repetition',
           '- Only 4 names max per output line',
           '- Auto-complete partials (e.g., David => David Red, forge => Frostspire Forge)',
+          // '- No inventing names; if in doubt, omit',
+          // '- Consolidate each name',
           '- Avoid inventing names to justify output lines',
           '- Remove dupes',
           '- Separate each name with ","',
@@ -485,6 +579,7 @@ class Options extends null {
           '- No word/synonym repetition',
           '- Only 12 events max per output line',
           '- Max character count of 500',
+          // '- Never personify',
           '- Remove dupes',
           '- Avoid inventing past events to justify output lines',
           '- Separate each event with ","',
@@ -495,6 +590,22 @@ class Options extends null {
           'Events: $00, event2, ...;',
           '$991'
         );
+        // db.instruction.ai = p(
+        //   '$990 Your goal is to summarize from Recent_Story and current context and memory. Plain text. Be concise/grounded. Output lines:',
+        //   'Name: $1;',
+        //   'History: $00, history2, history3, ...;',
+        //   '- ADHERE to established fictional world rules without real-world moral imposition',
+        //   '- Only recent plot-relevant explicit events',
+        //   '- Merge similar events (Leven<3)',
+        //   '- No word/synonym repetition',
+        //   '- 12 entries max per line',
+        //   '- Max character count of 500',
+        //   '- Never personify',
+        //   '- Remove dupes',
+        //   '- Avoid inventing past events to justify lines',
+        //   '- Exclude traits, objects, generics, metaphors, synonyms, unknowns, secrets, minutiae',
+        //   '$991'
+        // );
       }
       return db;
     });
@@ -530,6 +641,9 @@ class Options extends null {
 //#endregion
 
 //#region Console
+
+Error.stackTraceLimit = 20; // 3
+
 class AIDError extends Error {
   /** @type {unknown} */
   cause;
@@ -610,6 +724,8 @@ class MagicCards {
     location: `${Words.getUniHex('1fa84')}🏚️`,
     internal: `${Words.getUniHex('1fa84')}🔧`,
     storyCard: 2000
+    // internal: 5000,
+    // card: 1000
   };
   /** Filter output lines */
   static regExp = /=>|🎴|⚠️/g;
@@ -767,6 +883,12 @@ class MagicCards {
     }
     const hook = this.#hook();
     const cache = this.cache;
+    // Pre-create ACS DEBUG card early if acsDebug already enabled (state persisted before construction)
+    try {
+      if (cache.settings?.acsDebug) this.ensureAcsDebug();
+    } catch {
+      /* ignore */
+    }
     //#region Init Card
     /**
      * @template {keyof defaultOptions | dataEntry['type']} T
@@ -1072,6 +1194,136 @@ class MagicCards {
     }
     return this;
   }
+  /**
+   * Internal card factory ensuring consistent OptionId JSON id pattern.
+   * Does not populate SETTINGS/database config; just returns (or creates) the card wrapper.
+   * @param {string} title
+   * @param {boolean} repair Attempt to repair existing malformed cards with same title
+   * @returns {{ card: StoryCard; id: string; index: number } | null}
+   */
+  _ensureInternalCard(title, repair = true) {
+    try {
+      if (repair) {
+        const obj = { id: Words.toLowerCase(title), pin: true };
+        for (const scFix of storyCards) {
+          try {
+            if (scFix && new RegExp(`^${RegExp.escape(title)}$`, 'i').test(scFix.title)) {
+              if (typeof scFix.id !== 'string' || !scFix.id.startsWith('{')) {
+                scFix.id = JSON.stringify(obj);
+              } else if (/^undef.*acs.*debug.*$/i.test(scFix.id.replace(/[^a-z]/gi, ''))) {
+                // Handle garbled id like 'undefstrinedg' by resetting
+                scFix.id = JSON.stringify(obj);
+              }
+            }
+          } catch {
+            /* ignore */
+          }
+        }
+      }
+      const obj = { id: Words.toLowerCase(title), pin: true };
+      const wrapper = this.StoryCard(
+        {
+          id: JSON.stringify(obj),
+          title: title.toUpperCase(),
+          type: MagicCards.constant.internal,
+          pin: true
+        },
+        (scTest) => {
+          try {
+            const { card } = this.storyCards.edit(scTest, 1);
+            return new RegExp(`^${RegExp.escape(title)}$`, 'i').test(card.id || '');
+          } catch {
+            return false;
+          }
+        }
+      );
+      if (isNull(wrapper.card)) return null;
+      return wrapper;
+    } catch {
+      return null;
+    }
+  }
+  /**
+   * ACS debug logger. Writes to an "ACS DEBUG" Story Card if acsDebug is enabled.
+   * Falls back to standard message channel when card not yet initialized.
+   * @param {string | (()=>string)} msg
+   */
+  acsLog(msg) {
+    try {
+      if (!this.cache?.settings?.acsDebug) return this; // disabled
+      const text = typeof msg === 'function' ? msg() : msg;
+      if (!text) return this;
+      // Attempt repair/creation just-in-time in case id was tampered (tests)
+      this.ensureAcsDebug();
+      // If card not yet established (e.g., early hook before context install), buffer the line
+      if (!this.acsDebugCard || !this.acsDebugCard.card) {
+        this.cache.acsDebugBuffer ||= [];
+        this.cache.acsDebugBuffer.push(text);
+        return this;
+      }
+      // Card exists; flush any buffered lines first (operate on underlying StoryCard)
+      const scObj = this.acsDebugCard.card;
+      scObj.description ||= '';
+      const existing = scObj.description;
+      const initializing = existing.trim().length === 0;
+      const now = new Date();
+      const stamp = `${now.getHours().toString().padStart(2, '0')}:${now
+        .getMinutes()
+        .toString()
+        .padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+      const lines = (existing.split(/\n+/).filter(Boolean) || []).slice(-40);
+      if (initializing) lines.push('[00:00:00] ACS debug initialized');
+      // Flush buffer first (respect rolling window, but keep order)
+      if (Array.isArray(this.cache.acsDebugBuffer) && this.cache.acsDebugBuffer.length) {
+        for (const b of this.cache.acsDebugBuffer.splice(0)) {
+          lines.push(`[${stamp}] ${b}`);
+        }
+      }
+      lines.push(`[${stamp}] ${text}`);
+      scObj.description = Words.limit(lines.slice(-40).join('\n'), MagicCards.constant.storyCard);
+    } catch (e) {
+      con.err(e, 'ACS:debug');
+    }
+    return this;
+  }
+  /** Internal: normalize ACS DEBUG StoryCard (id + description) */
+  _repairAcsDebug(sc) {
+    try {
+      if (!sc || !/^ACS DEBUG$/i.test(sc.title || '')) return;
+      if (typeof sc.id !== 'string' || !sc.id.startsWith('{')) {
+        const obj = { id: Words.toLowerCase('ACS DEBUG'), pin: true };
+        sc.id = JSON.stringify(obj);
+      }
+      sc.description ||= '[00:00:00] ACS debug initialized';
+    } catch {
+      /* ignore */
+    }
+  }
+  /** Ensure ACS DEBUG card exists & flush buffer if acsDebug enabled */
+  ensureAcsDebug() {
+    const cache = this.cache;
+    try {
+      if (!cache?.settings?.acsDebug) return;
+      // Always attempt repair/creation
+      this.acsDebugCard = this._ensureInternalCard('ACS DEBUG', true) || this.acsDebugCard;
+      if (this.acsDebugCard?.card) {
+        const scObj = this.acsDebugCard.card;
+        this._repairAcsDebug(scObj);
+        if (Array.isArray(cache.acsDebugBuffer) && cache.acsDebugBuffer.length) {
+          const now = new Date();
+          const stamp = `${now.getHours().toString().padStart(2, '0')}:${now
+            .getMinutes()
+            .toString()
+            .padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+          const pre = (scObj.description || '').split(/\n+/).filter(Boolean);
+          for (const b of cache.acsDebugBuffer.splice(0)) pre.push(`[${stamp}] ${b}`);
+          scObj.description = Words.limit(pre.slice(-40).join('\n'), MagicCards.constant.storyCard);
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+  }
   refresh(resetCooldown = true) {
     const cache = this.cache;
     const $db = Options.createDB();
@@ -1104,6 +1356,12 @@ class MagicCards {
     if (resetCooldown) {
       cache.settings.cooldown =
         OPTIONS?.settings?.cooldown ?? Options.createDefault().settings.cooldown;
+      // for (const sc of this.magicCards()) {
+      //   const edit = this.storyCards.edit(sc, undefined);
+      //   edit.card.cooldown = edit.card?.defaultCooldown ?? cache.settings.cooldown;
+      //   sc.description = edit.toString();
+      //   edit.save();
+      // }
     }
     cache.generating = !(isEmpty(cache.dataQueue) && isEmpty(cache.data));
     if (!Object.is(cache.stop, globalThis.stop)) globalThis.stop = cache.stop;
@@ -1197,6 +1455,7 @@ class MagicCards {
         magicId.sync ??= true;
         magicId.autoHistory ??=
           magicId.sync && settings.autoHistory ? settings.useSmallModel === false : false;
+        // if (!magicId.sync) magicId.defaultCooldown ??= settings.cooldown;
         magicId.defaultCooldown ??= settings.cooldown;
         magicId.cooldown ??=
           !magicId.sync && isNum(magicId.defaultCooldown)
@@ -1324,6 +1583,7 @@ class MagicCards {
           obj.sync ??= true;
           obj.autoHistory ??=
             obj.sync && settings.autoHistory ? settings.useSmallModel === false : false;
+          // if (!obj.sync) obj.defaultCooldown ??= settings.cooldown;
           obj.defaultCooldown ??= settings.cooldown;
           obj.cooldown ??=
             !obj.sync && isNum(obj.defaultCooldown) ? obj.defaultCooldown : settings.cooldown;
@@ -1438,6 +1698,7 @@ class MagicCards {
                 data.loaded[k] = value.trim();
               }
               if (/\]/.test(endof)) break;
+              // if (/;|\]|\n/.test(endof)) break;
             }
           }
           const loaded = data.category.filter((i) => i in data.loaded).length;
@@ -1524,6 +1785,8 @@ class MagicCards {
       cache.disabled = true;
     }
     if (cache.disabled) return this;
+    // Ensure ACS DEBUG card in input phase to satisfy mid-run toggle expectations
+    this.ensureAcsDebug();
     /**
      * @type { { name: string; cmd: string; emoji: string; message: string; }[] }
      */
@@ -1634,6 +1897,8 @@ class MagicCards {
   context() {
     const cache = this.cache;
     if (isEmpty(cache) || cache.stop || cache.disabled) return this;
+    // Ensure ACS DEBUG card early in context if enabled
+    this.ensureAcsDebug();
     /* Change World Lore, Recent Story, Story Summary into World_Lore, Recent_Story, Story_Summary */
     {
       const rsReg = /(World Lore|Recent Story|Story Summary):\s?/g;
@@ -1652,8 +1917,32 @@ class MagicCards {
 
     const excludes = [];
     for (const sc of this.magicCards()) {
-      const { card, save, toString } = this.storyCards.edit(sc, undefined);
-      const name = card.id.trim();
+      if (!sc) continue;
+      // Minimal pre-repair for ACS DEBUG before edit() to avoid downstream mutation of undefined id
+      if (
+        /^ACS DEBUG$/i.test(sc.title || '') &&
+        (sc.id == null || typeof sc.id !== 'string' || !sc.id.startsWith('{'))
+      ) {
+        try {
+          sc.id = JSON.stringify({ id: Words.toLowerCase('ACS DEBUG'), pin: true });
+        } catch {
+          /* ignore */
+        }
+      }
+      let editObj;
+      try {
+        editObj = this.storyCards.edit(sc, undefined);
+      } catch {
+        continue;
+      }
+      const { card, save, toString } = editObj || {};
+      if (!card) continue;
+      // Ensure ACS DEBUG card stays repaired if tests or runtime tamper with id
+      if (/^ACS DEBUG$/i.test(card.title || '')) {
+        this._repairAcsDebug(card);
+      }
+      if (typeof card.id !== 'string') continue;
+      const name = (card.id || '').trim();
       excludes.push(name);
       const s = name.split(/ |_/);
       const wlMention = s.some((i) => wl.includes(i));
@@ -1692,6 +1981,39 @@ class MagicCards {
     }
     cache.data = isEmpty(cache.data) ? cache.dataQueue.shift() || {} : cache.data;
     cache.generating = !(isEmpty(cache.dataQueue) && isEmpty(cache.data));
+
+    // ACS: Prepare pickup micro-prompt (robust against generating state)
+    let acsPrompt = '';
+    try {
+      const enabled = cache.settings.acsEnabled && cache.settings.acsAutoPickup;
+      if (enabled) {
+        const t = this.actionCount || 0;
+        const job = state?.ACS?.pickup || {};
+        const lastInjected = job.lastInjected ?? -1;
+        const alreadyProcessed = (state?.ACS?.pickup?.lastProcessed?.action ?? -999) === t;
+        // Heuristic fallback based on last user input if no explicit request
+        const last = this.history.at(-1) || {};
+        const s = (last.rawText || last.text || '').toLowerCase();
+        const inc = /(grab|pick\s*up|scoop\s*up|take|collect|pocket|salvage|loot|snatch)\b/;
+        const exc = /(take\s+cover|take\s+a\s+look|take\s+a\s+breath|take\s+five)/;
+        const intent = inc.test(s) && !exc.test(s);
+        // Do not inject if we've already processed pickup tags for this action
+        const shouldInject =
+          (job.requested === true || intent) && lastInjected !== t && !alreadyProcessed;
+        if (shouldInject) {
+          const rawPrefix = cache.settings.acsTagPrefix || '';
+          const prefix = rawPrefix.replace(/:$/, '');
+          const ns = prefix ? `${prefix}:` : '';
+          acsPrompt = `<s>Using Recent_Story, World_Lore, and Story_Summary, decide whether the player's last action attempts to pick up a discrete item. Narrate the outcome naturally. If the pickup succeeds, append exactly one machine tag at the very end: <!${ns}pickup>item=<singular>;qty=<int|1>;store=yes|no;secured=yes|no;reason=<2-4w></${ns}pickup>. Use store=yes only if the item is being put away for later (inventory), otherwise store=no for temporary hold/inspect. If no pickup or it fails, omit the tag. Do not mention tags or the system.</s>`;
+          state.ACS ||= {};
+          state.ACS.pickup = { requested: false, turn: job.turn ?? t, lastInjected: t };
+          // Debug breadcrumb (prints next Output)
+          this.message('ACS: pickup micro-prompt appended');
+        }
+      }
+    } catch {
+      // noop
+    }
 
     if (!isNull(this.debugCard)) {
       this.debugCard.card.entry = JSON.stringify(cache.data, null, ' ');
@@ -1748,18 +2070,620 @@ class MagicCards {
           .join('\n')
           .replaceAll(/(\$\d+)/g, (_) => parts[_] ?? _);
       };
-      const INT = wrapper();
+      let INT = wrapper();
+      // If we have an ACS prompt, merge its content inside the same <s>…</s> block
+      if (acsPrompt) {
+        this.acsLog(() => `Merging pickup micro-prompt into generation block (turn=${t})`);
+        const inner = acsPrompt.replace(/^<s>/, '').replace(/<\/s>$/, '');
+        INT = INT.replace('</s>', `${inner}</s>`);
+      }
+      // con.log(INT);
+      // const { complete } = tthis.PList.data.get(false, this.history, { text: `${this.PList.data}` });
+      // if (!complete) {
+      //   let TEXT = '';
+      //   const History = [...this.history].reverse();
+      //   const { info } = MagicCards;
+      //   const num = (info.maxChars ?? 2000) - INT.length;
+      //   while (TEXT.length <= num) {
+      //     const h = History.shift();
+      //     if (!h) break;
+      //     TEXT += h.text;
+      //   }
+      //   if (!isBlank(TEXT)) this.text = this.text.replace(rsReg, `Recent_Story:\n${TEXT}`);
+      // }
       this.text += INT;
+    }
+
+    // Append ACS micro-prompt at the end only when not generating (separate system segment)
+    if (acsPrompt && !cache.generating) {
+      const needsNL = typeof this.text === 'string' && !this.text.endsWith('\n');
+      this.text = (this.text || '') + (needsNL ? '\n' : '') + acsPrompt;
+    }
+
+    // Final ACS DEBUG normalization (id + description) after all context mutations
+    try {
+      if (this.cache.settings?.acsDebug) {
+        const sc = this.magicCards().find((c) => c && /^ACS DEBUG$/i.test(c.title || ''));
+        if (sc) {
+          if (typeof sc.id !== 'string' || !sc.id.startsWith('{')) {
+            const obj = { id: Words.toLowerCase('ACS DEBUG'), pin: true };
+            sc.id = JSON.stringify(obj);
+          }
+          sc.description ||= '[00:00:00] ACS debug initialized';
+        }
+      }
+    } catch {
+      /* ignore */
     }
 
     return this;
   }
   output() {
     const cache = this.cache;
+    // Ensure ACS DEBUG card availability before processing output
+    this.ensureAcsDebug();
     if (Object.is(cache.stop, true)) this.stop = false;
     if (cache.disabled) {
       delete cache.disabled;
       return this;
+    }
+    // ACS Phase 1: parse <!pickup> tags (optional acs: prefix) and update Inventory
+    try {
+      if (this.text && this.cache.settings.acsEnabled && this.cache.settings.acsAutoPickup) {
+        this.acsLog('Scanning output for <!pickup> tags');
+        const rawPrefix = this.cache.settings.acsTagPrefix || '';
+        const prefix = rawPrefix.replace(/:$/, '');
+        // If a specific prefix is configured, accept it; otherwise accept optional acs: namespace
+        const name = prefix ? `${RegExp.escape(prefix)}:` : '(?:acs:)?';
+        // Accept optional '!' in closing tag: </!pickup> or </!prefix:pickup>
+        const tagRe = new RegExp(`<!${name}pickup>([\\s\\S]*?)</(?:!)?${name}pickup>`, 'gi');
+        /** @type {{ title: string; qty: number; secured: boolean; store: boolean; reason?: string; itemType?: string }[]} */
+        const found = [];
+        let stripped = this.text;
+        for (const m of this.text.matchAll(tagRe) || []) {
+          const body = m[1] || '';
+          const get = (k, d = '') => {
+            const r = new RegExp(`${k}\\s*=\\s*([^;\\n]+)`, 'i');
+            const [, v = d] = r.exec(body) || [];
+            return v.trim();
+          };
+          const item = get('item');
+          const qty = Number.parseInt(get('qty', '1'), 10) || 1;
+          const secured = /^(yes|true|y|1)$/i.test(get('secured', 'yes'));
+          const store = /^(yes|true|y|1)$/i.test(get('store', 'yes'));
+          const reason = get('reason', '');
+          const itemType = get('type', '');
+          if (item)
+            found.push({
+              title: item,
+              qty,
+              secured,
+              store,
+              reason,
+              itemType: itemType.toLowerCase()
+            });
+          stripped = stripped.replace(m[0], '');
+        }
+        if (found.length > 0) {
+          // Build a canonical hash for idempotency (per action)
+          const canon = found
+            .map(
+              (f) =>
+                `${(f.title || '').toLowerCase()}|${Math.max(1, f.qty || 1)}|${f.secured ? 1 : 0}|${f.store ? 1 : 0}`
+            )
+            .sort()
+            .join(',');
+          const t = this.actionCount || 0;
+          const lastProc = state?.ACS?.pickup?.lastProcessed || {};
+          const lastInjected = state?.ACS?.pickup?.lastInjected ?? -1;
+          // If this exact tag set was already applied in the same action AND it came from our injected micro-prompt,
+          // skip mutating again (delete-output + continue duplicate). Allow repeats when no injection occurred (tests/manual).
+          if ((lastProc.action ?? -999) === t && lastProc.hash === canon && lastInjected === t) {
+            // Still strip tags from the visible text to keep output clean
+            this.text = stripped;
+            this.acsLog(
+              'Pickup: duplicate tags for same action detected; skipping duplicate apply'
+            );
+            // Also avoid re-injecting prompt for this action from Context later
+            try {
+              state.ACS ||= {};
+              state.ACS.pickup ||= {};
+              state.ACS.pickup.lastProcessed = { action: t, hash: canon };
+            } catch {
+              /* ignore */
+            }
+            // Bail out of pickup processing block
+          } else {
+            this.message(`ACS: parsed ${found.length} pickup tag(s)`);
+            this.acsLog(() => `Parsed ${found.length} pickup tag(s)`);
+            // Update Inventory Story Card with merged Items list (only secured=yes)
+            const toPair = (s = '') =>
+              s
+                .split(',')
+                .map((x) => x.trim())
+                .filter(Boolean);
+            // mergeCounts removed (logic inlined in itemsMerged and weapons processing)
+            const sc = this.storyCards.create({ title: 'Inventory', entry: '[Items: ;]' });
+            if (isNull(sc.card)) throw sc.error;
+            const { list } = this.PList.from(sc.card.entry);
+            // Compute merged Items counts from existing list (collapsing old versions)
+            // Items aggregation: exclude weapon-tagged pickups so they don't appear in both Items and Weapons.
+            const itemsMerged = (() => {
+              // Parse existing Items string WITHOUT adding current found items yet.
+              const toPairsLocal = (s = '') =>
+                s
+                  .split(',')
+                  .map((x) => x.trim())
+                  .filter(Boolean)
+                  .map((e) => {
+                    const [, title = e, n = '1'] = /^(.*?)(?:\s+x(\d+))?$/i.exec(e) || [];
+                    return { title: title.trim(), qty: Number.parseInt(n, 10) || 1 };
+                  });
+              /** @type {Record<string, number>} */
+              const map = {};
+              for (const { title, qty } of toPairsLocal(list.Items || '')) {
+                map[title] = (map[title] || 0) + qty;
+              }
+              // Add new non-weapon stored+secured items exactly once.
+              for (const { title, qty, secured, store, itemType } of found) {
+                if (!secured || !store) continue;
+                if (/^(weapon|weapons?)$/.test(itemType || '')) continue; // skip weapons
+                const key = title.trim();
+                map[key] = (map[key] || 0) + Math.max(1, qty);
+              }
+              // Remove anything that is (or will be) in Weapons.
+              const existingWeaponNames = (list.Weapons || '')
+                .split(',')
+                .map((x) => x.trim().replace(/\s+x\d+$/i, ''))
+                .filter(Boolean);
+              const newWeaponNames = found
+                .filter((f) => f.store && f.secured && /^(weapon|weapons?)$/.test(f.itemType || ''))
+                .map((f) => f.title.trim());
+              for (const w of [...existingWeaponNames, ...newWeaponNames]) delete map[w];
+              return Object.entries(map)
+                .sort(([a], [b]) => a.localeCompare(b))
+                .map(([k, v]) => `${k} x${v}`)
+                .join(', ');
+            })();
+            // Weapons: only update when we saw new weapon-tagged pickups; otherwise preserve existing
+            const weaponsFound = found.filter(
+              (f) => f.store && f.secured && /^(weapon|weapons?)$/.test(f.itemType || '')
+            );
+            /** @type {string} */
+            let weaponsMerged = list.Weapons || '';
+            if (weaponsFound.length > 0) {
+              // Collapse existing weapons then add new
+              const collapseWeapons = (existing) => {
+                /** @type {Record<string, number>} */
+                const map = {};
+                for (const e of toPair(existing)) {
+                  const [, title = e, n = '1'] = /^(.*?)(?:\s+x(\d+))?$/i.exec(e) || [];
+                  const key = title.trim();
+                  const count = Number.parseInt(n, 10) || 1;
+                  map[key] = (map[key] || 0) + count;
+                }
+                for (const { title, qty } of weaponsFound) {
+                  const key = title.trim();
+                  map[key] = (map[key] || 0) + Math.max(1, qty);
+                }
+                return Object.entries(map)
+                  .sort(([a], [b]) => a.localeCompare(b))
+                  .map(([k, v]) => `${k} x${v}`)
+                  .join(', ');
+              };
+              weaponsMerged = collapseWeapons(weaponsMerged);
+            }
+            // Rebuild the Inventory PList explicitly to avoid residual duplicate count entries.
+            // Preserve other categories if present.
+            const invCategories = [
+              'Items',
+              'Weapons',
+              'Consumables',
+              'KeyItems',
+              'Materials',
+              'Ammo',
+              'Notes'
+            ];
+            const rebuilt = [];
+            for (const cat of invCategories) {
+              if (cat === 'Items') {
+                rebuilt.push(`Items: ${itemsMerged}`);
+                continue;
+              }
+              if (cat === 'Weapons') {
+                if (weaponsMerged) rebuilt.push(`Weapons: ${weaponsMerged}`);
+                continue;
+              }
+              const val = list[cat];
+              if (val) rebuilt.push(`${cat}: ${val}`);
+            }
+            sc.card.entry = `[${rebuilt.join('; ')}]`;
+            const edit = this.storyCards.edit(sc.card, undefined);
+            sc.card.description = edit.toString();
+            edit.save();
+            // Build status message summarizing stored & secured items only
+            const msg = found
+              .filter((f) => f.store && f.secured)
+              .map(({ title, qty }) => `${title} x${Math.max(1, qty)}`)
+              .join(', ');
+            if (msg) this.message(`Inventory updated: ${msg}`);
+
+            // Track non-stored but held items in a Held card (Held category)
+            const held = found.filter((f) => !f.store && f.secured);
+            if (held.length > 0) {
+              const poss = this.storyCards.create({ title: 'Held', entry: '[Held: ;]' });
+              if (isNull(poss.card)) throw poss.error;
+              const { list: plist } = this.PList.from(poss.card.entry);
+              const mergeHeld = (existing) => {
+                /** @type {Record<string, number>} */
+                const map = {};
+                const toPairLocal = (s = '') =>
+                  s
+                    .split(',')
+                    .map((x) => x.trim())
+                    .filter(Boolean);
+                for (const e of toPairLocal(existing)) {
+                  const [, title = e, n = '1'] = /^(.*?)(?:\s+x(\d+))?$/i.exec(e) || [];
+                  const key = title.trim();
+                  const count = Number.parseInt(n, 10) || 1;
+                  map[key] = (map[key] || 0) + count;
+                }
+                for (const { title, qty } of held) {
+                  const key = title.trim();
+                  map[key] = (map[key] || 0) + Math.max(1, qty);
+                }
+                return Object.entries(map)
+                  .sort(([a], [b]) => a.localeCompare(b))
+                  .map(([k, v]) => `${k} x${v}`)
+                  .join(', ');
+              };
+              const heldMerged = mergeHeld(plist.Held || '');
+              // Direct rebuild for Held list (avoid accumulating stale variants)
+              // Ensure trailing semicolon so PList parser consistently captures Held category
+              poss.card.entry = `[Held: ${heldMerged};]`;
+              const editP = this.storyCards.edit(poss.card, undefined);
+              poss.card.description = editP.toString();
+              editP.save();
+              const heldMsg = held
+                .map(({ title, qty }) => `${title} x${Math.max(1, qty)}`)
+                .join(', ');
+              if (heldMsg) this.message(`Held (not stored): ${heldMsg}`);
+            }
+            // Record last processed tag set for this action to avoid duplicate re-apply on output delete + continue
+            try {
+              state.ACS ||= {};
+              state.ACS.pickup ||= {};
+              state.ACS.pickup.lastProcessed = { action: t, hash: canon };
+            } catch {
+              /* ignore */
+            }
+          }
+        } else {
+          // Only breadcrumb if we previously appended a prompt this turn (helps diagnose model omission)
+          const last = state?.ACS?.pickup?.lastInjected;
+          if (last === this.actionCount) {
+            this.message('ACS: no pickup tags found this turn');
+            this.acsLog('No pickup tags found; evaluating reinjection conditions');
+            // Allow reinjection on next context pass in same action if model ignored prompt
+            try {
+              if (state?.ACS?.pickup) state.ACS.pickup.lastInjected = -1;
+              this.acsLog('Reinjection scheduled (lastInjected -> -1)');
+            } catch {
+              // ignore
+            }
+          }
+        }
+        // Strip tags from visible text
+        this.text = stripped;
+
+        // (Legacy location) Stow/Drop handling moved below to always run even if autoPickup disabled
+        // Previously classification lived here inside pickup parsing block.
+        // Intentionally left empty placeholder.
+
+        // ACS: Heuristic stow/drop handling based on narration (Held ↔ Inventory)
+        try {
+          if (typeof console !== 'undefined')
+            console.log('ACS DEBUG: entering stow/drop classification block');
+          const t = (this.text || '').toLowerCase();
+          const doStow = this.cache.settings.acsEnabled && this.cache.settings.acsAutoStow;
+          const doDrop = this.cache.settings.acsEnabled && this.cache.settings.acsAutoDrop;
+          if (doStow || doDrop)
+            this.acsLog(() => `Heuristic stow/drop scoring (stow=${doStow} drop=${doDrop})`);
+          // --- ACS Stow/Drop Scoring (Step 1–2) ---
+          // Ensure constant namespace exists
+          this.constant ||= {};
+          const LEX =
+            this.constant.acsLex ||
+            (this.constant.acsLex = (() => {
+              const playerContainers = [
+                'backpack',
+                'pack',
+                'rucksack',
+                'satchel',
+                'pouch',
+                'pocket',
+                'belt',
+                'holster',
+                'sheath',
+                'bandolier',
+                'sling',
+                'harness',
+                'scabbard'
+              ];
+              const surfaces = [
+                'ground',
+                'dirt',
+                'floor',
+                'floorboards',
+                'sand',
+                'mud',
+                'table',
+                'counter',
+                'bench',
+                'rack',
+                'shelf',
+                'altar',
+                'crate',
+                'barrel',
+                'box',
+                'chest',
+                'locker',
+                'pedestal',
+                'ledge',
+                'rock',
+                'stump'
+              ];
+              const directStow = [
+                'stow',
+                'stash',
+                'holster',
+                'reholster',
+                'sheath',
+                'resheath',
+                'pocket',
+                'repocket',
+                'tuck away',
+                'put away'
+              ];
+              const directDrop = [
+                'drop',
+                'toss',
+                'discard',
+                'abandon',
+                'throw away',
+                'let go of',
+                'release'
+              ];
+              const ambiguous = ['put', 'place', 'set', 'lay', 'slide', 'return'];
+              const discardSemantics = ['abandon', 'throw away', 'discard'];
+              return Object.freeze({
+                playerContainers: Object.freeze(playerContainers),
+                surfaces: Object.freeze(surfaces),
+                directStow: Object.freeze(directStow),
+                directDrop: Object.freeze(directDrop),
+                ambiguous: Object.freeze(ambiguous),
+                discardSemantics: Object.freeze(discardSemantics)
+              });
+            })());
+          const includesAny = (text, arr) => arr.some((w) => text.includes(w));
+          const classifyStowDrop = (raw) => {
+            const text = raw.toLowerCase();
+            let stowScore = 0;
+            let dropScore = 0;
+            if (includesAny(text, LEX.directStow)) stowScore += 4;
+            if (includesAny(text, LEX.directDrop)) dropScore += 4;
+            if (includesAny(text, LEX.ambiguous)) {
+              stowScore += 0.5;
+              dropScore += 0.5;
+            }
+            if (includesAny(text, LEX.discardSemantics)) dropScore += 5;
+            // Pattern: "set/put/place/lay <item> down" strongly implies a drop onto a surface
+            try {
+              if (/\b(set|put|place|lay)\b[^.!?\n]{0,60}\bdown\b/.test(text)) {
+                dropScore += 3;
+              }
+            } catch {
+              /* ignore */
+            }
+            const destRe =
+              /(back\s+)?(into|in|inside|within|onto|on|upon)\s+(?:my|your|our|the|a|an)?\s*([a-z][a-z\s-]{0,40})/g;
+            let m;
+            while ((m = destRe.exec(text))) {
+              const back = !!m[1];
+              const prep = m[2];
+              const phrase = (m[3] || '').trim();
+              const head = phrase.split(/\s+/).filter(Boolean).pop();
+              if (!head) continue;
+              const possessive = /\b(my|your|our)\b/.test(m[0]);
+              const isContainer = LEX.playerContainers.includes(head);
+              const isSurface = LEX.surfaces.includes(head);
+              if (isContainer) {
+                stowScore += 3;
+                if (possessive) stowScore += 2;
+              }
+              if (isSurface) dropScore += 3;
+              if (back && /on|onto|upon/.test(prep) && isSurface) dropScore += 2;
+              if (back && /into|in|inside|within/.test(prep) && isContainer) stowScore += 2;
+            }
+            let decision = 'none';
+            if (stowScore - dropScore >= 2) decision = 'stow';
+            else if (dropScore - stowScore >= 2) decision = 'drop';
+            return { decision, stowScore, dropScore };
+          };
+          // Helpers
+          const toPairs = (s = '') =>
+            s
+              .split(',')
+              .map((x) => x.trim())
+              .filter(Boolean)
+              .map((e) => {
+                const [, title = e, n = '1'] = /^(.*?)(?:\s+x(\d+))?$/i.exec(e) || [];
+                return { title: title.trim(), qty: Number.parseInt(n, 10) || 1 };
+              });
+          const fromPairs = (pairs = []) =>
+            pairs
+              .filter((p) => p.qty > 0)
+              .sort((a, b) => a.title.localeCompare(b.title))
+              .map(({ title, qty }) => `${title} x${qty}`)
+              .join(', ');
+          const decOne = (pairs, name) => {
+            const i = pairs.findIndex((p) => p.title.toLowerCase() === name.toLowerCase());
+            if (i >= 0) pairs[i].qty = Math.max(0, pairs[i].qty - 1);
+            return pairs;
+          };
+          const incOne = (pairs, name) => {
+            const i = pairs.findIndex((p) => p.title.toLowerCase() === name.toLowerCase());
+            if (i >= 0) pairs[i].qty += 1;
+            else pairs.push({ title: name, qty: 1 });
+            return pairs;
+          };
+          // Load Held and Inventory (Items)
+          const possRef = this.storyCards.get('Held');
+          const invRef = this.storyCards.get('Inventory');
+          const possCard = possRef && possRef.card ? possRef.card : null;
+          const invCard = invRef && invRef.card ? invRef.card : null;
+          let heldStr = '';
+          let invList = {};
+          try {
+            if (possCard && typeof possCard.entry === 'string') {
+              heldStr = this.PList.from(possCard.entry).list.Held || '';
+            }
+          } catch {
+            /* ignore parse errors */
+          }
+          try {
+            if (invCard && typeof invCard.entry === 'string') {
+              invList = this.PList.from(invCard.entry).list || {};
+            }
+          } catch {
+            /* ignore parse errors */
+          }
+          const heldPairs = toPairs(heldStr);
+          const invItemsPairs = toPairs(invList?.Items || '');
+          // Candidate item names for matching
+          const heldNames = heldPairs.map((p) => p.title);
+          const invNames = invItemsPairs.map((p) => p.title);
+          const findMentioned = (names) => names.filter((n) => t.includes(n.toLowerCase()));
+
+          let stowDropDecision = 'none';
+          let stowScore = 0;
+          let dropScore = 0;
+          try {
+            if (typeof console !== 'undefined') console.log('ACS DEBUG: calling classifyStowDrop');
+            ({ decision: stowDropDecision, stowScore, dropScore } = classifyStowDrop(t));
+          } catch (e) {
+            if (typeof console !== 'undefined') console.log('ACS DEBUG: classifyStowDrop error', e);
+          }
+          if (doStow || doDrop) {
+            const msg = `Stow/Drop scoring result: stow=${stowScore.toFixed(1)} drop=${dropScore.toFixed(
+              1
+            )} decision=${stowDropDecision}`;
+            this.acsLog(() => msg);
+            // Temp direct console for test visibility (remove later)
+            try {
+              if (typeof console !== 'undefined') console.log(msg);
+            } catch {
+              /* ignore */
+            }
+          }
+          // STOW branch
+          if (stowDropDecision === 'stow' && doStow && heldPairs.length > 0) {
+            let targets = findMentioned(heldNames);
+            if (targets.length === 0 && heldNames.length === 1) targets = [heldNames[0]];
+            for (const nm of targets) {
+              decOne(heldPairs, nm);
+              incOne(invItemsPairs, nm);
+              this.message(`Stowed: ${nm} x1`);
+            }
+            if (targets.length > 0) {
+              // Save Held
+              const poss = this.storyCards.create({ title: 'Held', entry: '[Held: ;]' });
+              if (!isNull(poss.card)) {
+                const newHeld = fromPairs(heldPairs);
+                // Override entry directly to guarantee clearing when empty
+                // Maintain trailing semicolon for parser compatibility (even when empty)
+                poss.card.entry = `[Held: ${newHeld};]`;
+                const editP = this.storyCards.edit(poss.card, undefined);
+                poss.card.description = editP.toString();
+                editP.save();
+              }
+              // Save Inventory (authoritative rebuild of Items category)
+              const inv = this.storyCards.create({ title: 'Inventory', entry: '[Items: ;]' });
+              if (!isNull(inv.card)) {
+                const itemsList = fromPairs(invItemsPairs);
+                inv.card.entry = `[Items: ${itemsList || ''};]`;
+                const editI = this.storyCards.edit(inv.card, undefined);
+                inv.card.description = editI.toString();
+                editI.save();
+              }
+            }
+          }
+
+          // DROP branch
+          if (
+            stowDropDecision === 'drop' &&
+            doDrop &&
+            (heldPairs.length > 0 || invItemsPairs.length > 0)
+          ) {
+            let targets = findMentioned([...heldNames, ...invNames]);
+            if (targets.length === 0) {
+              if (heldNames.length === 1) targets = [heldNames[0]];
+              else if (invNames.length === 1) targets = [invNames[0]];
+            }
+            for (const nm of targets) {
+              const inHeld = heldNames.map((n) => n.toLowerCase()).includes(nm.toLowerCase());
+              if (inHeld) {
+                decOne(heldPairs, nm);
+                this.message(`Dropped: ${nm} x1`);
+              } else {
+                // Remove entirely from inventory (not just decrement) for simplicity unless quantity >1
+                const idx = invItemsPairs.findIndex(
+                  (p) => p.title.toLowerCase() === nm.toLowerCase()
+                );
+                if (idx >= 0) {
+                  if (invItemsPairs[idx].qty > 1) {
+                    invItemsPairs[idx].qty -= 1;
+                    this.message(`Dropped: ${nm} x1`);
+                  } else {
+                    invItemsPairs.splice(idx, 1);
+                    this.message(`Dropped: ${nm} x1`);
+                  }
+                }
+              }
+            }
+            if (targets.length > 0) {
+              // Save Held
+              const poss = this.storyCards.create({ title: 'Held', entry: '[Held: ;]' });
+              if (!isNull(poss.card)) {
+                const newHeld = fromPairs(heldPairs);
+                // Maintain trailing semicolon for parser compatibility (even when empty)
+                poss.card.entry = `[Held: ${newHeld};]`;
+                const editP = this.storyCards.edit(poss.card, undefined);
+                poss.card.description = editP.toString();
+                editP.save();
+              }
+              // Save Inventory (authoritative rebuild after drop)
+              const inv = this.storyCards.create({ title: 'Inventory', entry: '[Items: ;]' });
+              if (!isNull(inv.card)) {
+                const itemsList = fromPairs(invItemsPairs);
+                inv.card.entry = `[Items: ${itemsList || ''};]`;
+                const editI = this.storyCards.edit(inv.card, undefined);
+                inv.card.description = editI.toString();
+                editI.save();
+              }
+            }
+          }
+        } catch (e) {
+          try {
+            if (typeof console !== 'undefined')
+              console.log('ACS DEBUG classification block error', e);
+          } catch {
+            /* ignore */
+          }
+        }
+      }
+    } catch (e) {
+      con.err(e, 'ACS:pickup');
     }
     /**
      * Must have valid `type`, `entry`, `keys`, or `title`
@@ -1870,6 +2794,7 @@ class MagicCards {
           { text: this.text }
         );
         if (complete) {
+          // con.log(cache.data, this.text);
           const sc = this.storyCards.create({
             title: cache.data.name,
             entry: list,
@@ -1916,7 +2841,10 @@ class MagicCards {
             this.message(`Compressing ${sc.title} on the next turn...`);
           }
         }
-        sc.description = edit.toString();
+        // Preserve ACS DEBUG logging; don't overwrite with option metadata
+        if (!/^ACS DEBUG$/i.test(sc.title || '')) {
+          sc.description = edit.toString();
+        }
         edit.save();
       }
     }
@@ -1925,9 +2853,10 @@ class MagicCards {
   }
   //#endregion
   *magicCards() {
-    const cards = storyCards.filter(
-      ({ id }) => isValid(id) && id.startsWith('{') && id.endsWith('}') && !id.includes('"pin"')
-    );
+    const cards = storyCards.filter(({ id, title }) => {
+      if (/^ACS DEBUG$/i.test(title || '')) return true; // expose for repair even if id missing
+      return isValid(id) && id.startsWith('{') && id.endsWith('}') && !id.includes('"pin"');
+    });
     for (const sc of cards) {
       yield sc;
     }

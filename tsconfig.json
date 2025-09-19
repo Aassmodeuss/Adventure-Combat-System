@@ -3,12 +3,14 @@
   "compilerOptions": {
     "strict": true,
     "target": "ESNext",
-    "module": "ESNext",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
     "declaration": true,
     "allowSyntheticDefaultImports": true
   },
-  "include": [
-    "**/*.d.ts"
-  ],
-	"exclude": ["node_modules"]
+  "include": ["**/*.d.ts"],
+  "exclude": ["node_modules"]
 }

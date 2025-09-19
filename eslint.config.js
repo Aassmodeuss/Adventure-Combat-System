@@ -6,13 +6,23 @@ import html from '@html-eslint/eslint-plugin';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config([
+  // Global ignores (legacy libs, build artifacts, editor history)
+  {
+    ignores: [
+      'ACS/**/*.js',
+      'dist/**/*.js',
+      '.vscode/.history/**/*.js',
+      '.vscode/**/.history/**/*.js',
+      '.vscode/.history/**'
+    ]
+  },
   eslint.configs.recommended,
   tseslint.configs.recommended,
   eslintConfigPrettier,
-	{
-    ...html.configs['flat/recommended'],
+  {
+    ...html.configs.recommended,
     files: ['**/*.html'],
-    extends: [tseslint.configs.disableTypeChecked],
+    extends: [tseslint.configs.disableTypeChecked]
   },
   {
     rules: {

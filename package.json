@@ -21,16 +21,27 @@
     "globals": "^16.3.0",
     "prettier": "^3.6.2",
     "typescript": "^5.9.2",
-    "typescript-eslint": "^8.41.0"
+    "typescript-eslint": "^8.41.0",
+    "undici-types": "^7.16.0"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/magicoflolis/MagicCards.git"
   },
+  "scripts": {
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier -w .",
+    "format:check": "prettier -c .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "check": "pnpm run lint && pnpm run format:check && pnpm run typecheck",
+    "test": "node tests/run-tests.mjs",
+    "test:watch": "node --watch tests/run-tests.mjs"
+  },
   "keywords": [
     "aidungeon",
     "aid",
-		"magiccards"
+    "magiccards"
   ],
   "engines": {
     "node": ">=20",

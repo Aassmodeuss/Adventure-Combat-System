@@ -2,7 +2,7 @@ import './SharedLibraryTypes.d.ts';
 
 /**
  * Scripting API: https://help.aidungeon.com/scripting
- * 
+ *
  * Scripting Guidebook: https://github.com/magicoflolis/aidungeon.js/blob/main/Scripting%20Guidebook.md
  */
 export type ScriptingAPI = unknown;

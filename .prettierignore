@@ -1,0 +1,4 @@
+# Build & legacy bundles (we don't enforce formatting here)
+ACS/
+dist/
+MagicCards Legacy/
